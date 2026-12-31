@@ -123,6 +123,8 @@ export function createApi(worker = WORKER) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const port = Number(process.env.API_PORT) || 3001;
-    createApi().listen(port, "127.0.0.1", () => console.log(`Qualix API on http://127.0.0.1:${port}`));
+    const port = Number(process.env.PORT || process.env.API_PORT) || 3001;
+    createApi().listen(port, "0.0.0.0", () => {
+        console.log(`Qualix API listening on port ${port}`);
+    });
 }
