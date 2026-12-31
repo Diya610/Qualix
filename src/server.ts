@@ -87,8 +87,25 @@ export function createApi(worker = WORKER) {
 
     return createServer(async (req, res) => {
         // Local use only: blocks DNS rebinding. No CORS headers are sent on purpose.
-        if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? "")) return json(res, 403, { error: "Forbidden" });
-
+        const allowedOrigin = process.env.FRONTEND_URL;
+        const origin = req.headers.origin;
+        
+        if (origin && allowedOrigin && origin !== allowedOrigin) {
+            return json(res, 403, { error: "Forbidden origin" });
+        }
+        
+        if (req.method === "OPTIONS") {
+            res.writeHead(204, {
+                "Access-Control-Allow-Origin": allowedOrigin ?? "*",
+                "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type",
+            });
+            return res.end();
+        }
+        
+        if (origin && allowedOrigin) {
+            res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+        }
         if (req.method === "POST" && req.url === "/api/tests") {
             // Requiring JSON stops other websites from posting here without a CORS preflight.
             if (!req.headers["content-type"]?.startsWith("application/json")) return json(res, 415, { error: "Send JSON" });
