@@ -98,7 +98,7 @@ export function createApi(worker = WORKER) {
             res.writeHead(204, {
                 "Access-Control-Allow-Origin": allowedOrigin ?? "*",
                 "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-                "Access-Control-Allow-Headers": "Content-Type",
+                "Access-Control-Allow-Headers": "Content-Type, X-Access-Token",
             });
             return res.end();
         }
@@ -109,6 +109,10 @@ export function createApi(worker = WORKER) {
         if (req.method === "POST" && req.url === "/api/tests") {
             // Requiring JSON stops other websites from posting here without a CORS preflight.
             if (!req.headers["content-type"]?.startsWith("application/json")) return json(res, 415, { error: "Send JSON" });
+            const expected = process.env.ACCESS_TOKEN;
+        if (!expected || req.headers["x-access-token"] !== expected) {
+            return json(res, 401, { error: "Wrong or missing access code." });
+        }
             let url: URL, objective: string;
             try {
                 const body = await readBody(req);
