@@ -1,0 +1,12 @@
+# Environment secrets
+.env*
+!.env.example
+
+# Dependencies
+**/node_modules/
+
+# Build output
+**/dist/
+
+# Local files
+.DS_Store

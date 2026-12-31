@@ -1,0 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body { @apply bg-base text-slate-100 font-sans antialiased; color-scheme: dark; }
+:focus-visible { @apply outline outline-2 outline-offset-2 outline-blue; }
+.field { @apply w-full rounded-md border border-line bg-base px-3 py-2.5 placeholder:text-mute/60; }
+.btn { @apply rounded-md bg-violet px-4 py-2.5 font-medium text-white hover:brightness-110; }
