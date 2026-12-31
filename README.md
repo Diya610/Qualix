@@ -1,271 +1,305 @@
-# AutoQA
+# Qualix
 
-> Spot bugs before yours users do.
+### Spot bugs before your users do.
 
-## Why it exists
-Nowadays software is shipped faster than ever, but the QA process is often still manual and slow. autoQA is designed to help teams catch regressions early by running automated tests in a real browser environment, guided by an LLM.
+Qualix is an AI-powered autonomous software testing platform that uses real browser automation and large language models (LLMs) to inspect web applications, execute testing workflows, and identify potential issues.
 
+## Why Qualix?
 
-## Why AutoQA
-- **It's Open source:** (released under **Apache 2.0**) and self-hostable.
+Modern software development moves quickly, but testing is often still manual, repetitive, and time-consuming.
 
-- **LLM Agnostic:** You can use any LLM provider that supports tool calling, including OpenAI, Anthropic, Google, Ollama, and LM Studio.  
+Qualix aims to make browser-based testing more efficient by combining Playwright automation with LLM-driven decision-making. It allows developers to define testing objectives in natural language and lets an autonomous agent interact with the application to complete them.
 
-- **Privacy oriented:** Thanks to Ollama and LM Studio, you can run the agent fully offline without sending your data to a third-party cloud provider without big performance trade-offs.
+### Key Features
 
-- **It can be run on every OS**, including Windows, macOS, and Linux (Powered by NodeJS).
+- **Open Source:** Self-hostable and released under the Apache License 2.0.
+- **LLM Agnostic:** Supports multiple LLM providers, including OpenAI, Anthropic, Google, Ollama, and LM Studio.
+- **Privacy Oriented:** Supports locally hosted models through Ollama and LM Studio, allowing execution without sending application data to external model providers.
+- **Cross-Platform:** Runs on Windows, macOS, and Linux using Node.js.
+- **Headless and Visible Execution:** Supports browser automation in server environments as well as visible browser sessions on local machines.
+- **DOM-Driven Automation:** Uses a structured representation of the webpage DOM to understand and interact with UI elements without relying on vision models.
+- **QA and RPA Workflows:** Designed for software testing, with support for repetitive browser-based tasks such as form filling and navigation.
 
-- **It can be run on servers without a GUI** (headless) or with a visible browser window directly on your PC.
+## How It Works
 
-- **DOM TREE driven:** The agent operates based on a structured and polished representation of the page's DOM, ensuring accurate interaction with UI elements contextualized within their surrounding context and to-do tasks and you don't rely on vision models.
+Qualix uses a LangGraph state machine to coordinate the autonomous testing workflow.
 
-- **(CaTB) Commits as Tests Books:** your commits become test books, centralized in your GIT repository, where AutoQA and other humans can read them to test apps. 
+The workflow consists of three main stages:
 
-- **Vertical on Quality Assurance, but suitable for RPA:** AutoQA is designed to be a QA tool, but it can also be used for Robotic Process Automation (RPA) tasks, such as filling forms, navigating websites, and performing repetitive actions.
+1. **Observe:** Captures the current browser state and converts the webpage into structured context.
+2. **Decide:** Sends the observed context and testing objective to the configured LLM to determine the next action.
+3. **Execute:** Performs the selected browser action and updates the state.
 
-## How it works under the hood:
+This cycle continues until the objective is completed or the configured recursion limit is reached.
 
-```mermaid
-flowchart LR
-	A[Playwright page] --> B[Observe]
-	B --> C[Decide]
-	C --> D[Execute]
-	D --> B
-	D --> E{Finished?}
-	E -->|No| B
-	E -->|Yes| F[End]
-```
+## DOM Tree Representation
 
-The runtime is a LangGraph state machine defined in `src/index.ts`:
+Qualix generates a simplified Abstract Syntax Tree (AST) from the live webpage DOM.
 
-- `observeNode` turns the current browser state into structured context.
-- `decideNode` asks the configured LLM what to do next.
-- `executeNode` performs the selected action and updates the state.
+The resulting representation is compact and optimized for LLM processing.
 
-The agent keeps looping until the objective is completed or the recursion limit is reached.
+It includes:
 
-### DOM Tree model
+- Interactive and actionable elements prioritized in the tree.
+- Relevant attributes such as type, name, placeholder, aria-label, role, value, selected, options, href, and src.
+- Derived labels and contextual information from nearby semantic hints.
+- Significant container ancestors to preserve the surrounding UI context.
+- Deduplication and bounded output size to reduce prompt overhead.
+- Normalized CSS class aliases to minimize noise from dynamically generated class names.
+- Dropdown options serialized as value-label pairs to help the model select the correct option.
 
-`observeNode` generates a simplified AST from the live page and `decideNode` converts it into a compact tree sent to the model.
+This approach provides the agent with structured information about the webpage while keeping model input concise.
 
-The compact tree is intentionally structured and denoised:
+## What Can Qualix Do?
 
-- interactive and actionable elements first
-- key attributes only (`type`, `name`, `placeholder`, `aria-label`, `role`, `value`, `selected`, `options`, `href`, `src`)
-- derived label/context from nearby semantic hints
-- significant container ancestors to preserve local context
-- deduplication and bounded size to avoid prompt bloat
-- normalized CSS class aliases (`class1`, `class2`, ...) to reduce noisy dynamic class names
+The browser automation toolset supports:
 
-For `<select>` controls, options are serialized as `value=>label` pairs to help the LLM choose the correct value.
+- Click elements using HTML attributes such as ID, name, placeholder, aria-label, role, text, href, and tag.
+- Fill individual form fields or multiple fields.
+- Upload files.
+- Select dropdown options.
+- Press Enter.
+- Navigate to URLs.
+- Wait for dynamic webpage content to settle.
+- Inspect captured network and browser console logs.
+- Inspect transient UI messages.
+- Send summary emails.
+- Mark a testing objective as completed.
 
-## What it can do
+## Supported LLM Providers
 
-The toolset is intentionally concrete:
+Qualix supports the following providers through its model controller:
 
-- click elements using real HTML target attributes (`id`, `name`, `placeholder`, `aria-label`, `role`, `text`, `href`, `tag`, optional CSS)
-- fill single fields or multiple fields in one shot
-- upload files
-- select dropdown options
-- press Enter
-- navigate to URLs
-- wait for dynamic content to settle
-- inspect captured network and console logs
-- inspect captured transient UI messages
-- send a summary email
-- mark the run as done when the objective is complete
+| Provider | Support |
+|---|---|
+| OpenAI | Supported |
+| Anthropic | Supported |
+| Google | Supported |
+| Ollama | Supported |
+| LM Studio | Supported |
 
-## Supported models
+The selected model must support native tool calling. If it does not, the application fails during startup rather than proceeding with an incompatible configuration.
 
-The entry point currently defaults to `ollama`, but the project is wired for these providers through `modelController`:
+## Requirements
 
-- OpenAI
-- Anthropic
-- Google
-- Ollama
-- LM Studio
-
-If the selected model does not support native tool calling, startup fails early.
-
-## Requirements to run
+Before running Qualix, ensure you have:
 
 - Node.js 20 or newer
 - npm
 - A Playwright-compatible browser environment
+- An API key for your selected cloud-based LLM provider, if applicable
 
-## Setup API keys and provider
+## Getting Started
 
-### Step 1: Choose your LLM Provider
-
-Set the `LLM` environment variable to one of the supported providers:
+### 1. Clone the Repository
 
 ```bash
-# Supported values: ollama | openai | anthropic | google | lmstudio
-LLM="ollama"
+git clone https://github.com/Diya610/Qualix.git
+cd Qualix
 ```
 
-### Step 2: Configure the selected provider
+### 2. Install Dependencies
 
-#### If using **Ollama** (Recommended for privacy)
-
-1. **Start the Ollama server locally** (REQUIRED - or you'll get fetch errors):
-   ```bash
-   ollama serve
-   ```
-
-2. **Optional:** Use a remote Ollama server or cloud API:
-   ```bash
-   OLLAMA_BASE_URL="http://localhost:11434"
-   or
-   OLLAMA_BASE_URL="https://api.ollama.com"  # If using cloud-hosted Ollama
-   OLLAMA_API_KEY="your-api-key"  # If using cloud-hosted Ollama
-   ```
-
-3. Set the model (optional):
-   ```bash
-   LLM_MODEL="gemma4:31b-cloud"
-   ```
-
-#### If using **OpenAI**
-
-1. **Required:** Set your API key in `.env`:
-   ```bash
-   OPENAI_API_KEY="sk-your-key-here"
-   ```
-
-2. Set the model (optional):
-   ```bash
-   LLM_MODEL="gpt-4o"
-   ```
-
-#### If using **Anthropic**
-
-1. **Required:** Set your API key in `.env`:
-   ```bash
-   ANTHROPIC_API_KEY="sk-ant-your-key-here"
-   ```
-
-2. Set the model (optional):
-   ```bash
-   LLM_MODEL="claude-3-5-sonnet-20240620"
-   ```
-
-#### If using **Google**
-
-1. **Required:** Set your API key in `.env`:
-   ```bash
-   GOOGLE_API_KEY="your-google-api-key"
-   ```
-
-2. Set the model (optional):
-   ```bash
-   LLM_MODEL="gemma-4-31b-it"
-   ```
-
-#### If using **LM Studio**
-
-1. **Required:** Start the LM Studio server locally
-
-2. Set the model (optional):
-   ```bash
-   LLM_MODEL="your-local-model-name"
-   ```
-
-## Configuration
-
-Install npm dependencies:
 ```bash
 npm install
 ```
 
-Install Playwright browsers:
+### 3. Install Playwright Browsers
+
 ```bash
 npx playwright install
 ```
 
-The agent reads its runtime configuration from environment variables and the provider setup in `src/index.ts`.
+### 4. Configure Environment Variables
 
-- `OBJECTIVE` sets the task the agent should complete.
-- `RECURSION_LIMIT` caps the graph loop depth.
-- `HEADLESS` is currently hardcoded to `false` in the entry point.
+Create a `.env.local` file in the project root.
 
-Provider-specific credentials should be set in `.env` when needed by the selected backend.
+Choose your LLM provider:
 
-## Quality Assurance automation via Webhook trigger (GitHub/GitLab also on premise)
-
-The project includes a webhook server in [src/git.ts](src/git.ts) that listens for push events and starts the agent when commit messages contain an `autoQA:` instruction.
-
-Example commit message:
-
-```text
-your commit message here...
-
-... autoQA: go on https://my-app.example.com and register with random credentials, then verify you can add a new "Immobile"
+```env
+LLM=google
 ```
 
-Available webhook endpoints:
+Supported values:
 
-- `POST /webhooks/github`
-- `POST /webhooks/gitlab`
-- `POST /webhooks/gitlab/onprem`
+```env
+LLM=ollama
+LLM=openai
+LLM=anthropic
+LLM=google
+LLM=lmstudio
+```
 
-Run it locally:
+### 5. Configure Your Selected Provider
+
+**Google**
+
+```env
+GOOGLE_API_KEY=your-google-api-key
+LLM_MODEL=your-model-name
+```
+
+**OpenAI**
+
+```env
+OPENAI_API_KEY=your-openai-api-key
+LLM_MODEL=gpt-4o
+```
+
+**Anthropic**
+
+```env
+ANTHROPIC_API_KEY=your-anthropic-api-key
+LLM_MODEL=your-model-name
+```
+
+**Ollama**
+
+Start the local Ollama server:
+
+```bash
+ollama serve
+```
+
+Configure:
+
+```env
+OLLAMA_BASE_URL=http://localhost:11434
+LLM_MODEL=your-model-name
+```
+
+**LM Studio**
+
+Start the local inference server through LM Studio and configure the required model and server settings.
+
+```env
+LLM_MODEL=your-local-model-name
+```
+
+Never commit your `.env.local` file or expose API keys publicly.
+
+## Configuration
+
+Qualix reads its runtime configuration from environment variables.
+
+| Variable | Purpose |
+|---|---|
+| `LLM` | Selects the LLM provider |
+| `LLM_MODEL` | Specifies the model |
+| `OBJECTIVE` | Defines the task the agent should complete |
+| `RECURSION_LIMIT` | Limits the number of workflow iterations |
+| `HEADLESS` | Controls browser execution mode where supported |
+
+Provider-specific credentials and configuration should be supplied through environment variables.
+
+## Running Qualix
+
+### Development Mode
+
+```bash
+npm run dev
+```
+
+### Build
+
+```bash
+npm run build
+```
+
+### Run Compiled Application
+
+```bash
+npm start
+```
+
+## Webhook-Based Testing
+
+Qualix includes webhook integration for triggering browser-based testing workflows from GitHub and GitLab push events.
+
+The webhook runner processes incoming events and checks commit messages for a testing instruction.
+
+Available endpoints:
+
+```text
+POST /webhooks/github
+POST /webhooks/gitlab
+POST /webhooks/gitlab/onprem
+```
+
+Start the webhook server:
 
 ```bash
 npm run dev:webhook
 ```
 
-Build and run production output:
+Build and run the production version:
 
 ```bash
 npm run build
 npm run start:webhook
 ```
 
-Environment variables:
+### Webhook Configuration
 
-- `WEBHOOK_PORT` default `8787`
-- `GITHUB_WEBHOOK_SECRET` required for GitHub signature validation (`X-Hub-Signature-256`)
-- `GITLAB_WEBHOOK_TOKEN` required for GitLab token validation (`X-Gitlab-Token`)
-- `GITLAB_ONPREM_WEBHOOK_TOKEN` optional dedicated token for on-prem endpoint
-- `GITLAB_ONPREM_BASE_URL` optional allowlist prefix for on-prem project URL (`project.web_url`)
-- `HEADLESS` recommended `true` in server/cloud environments
-- `RECURSION_LIMIT` optional agent loop cap
+| Variable | Purpose |
+|---|---|
+| `WEBHOOK_PORT` | Webhook server port (default: 8787) |
+| `GITHUB_WEBHOOK_SECRET` | GitHub signature validation |
+| `GITLAB_WEBHOOK_TOKEN` | GitLab webhook token validation |
+| `GITLAB_ONPREM_WEBHOOK_TOKEN` | Optional dedicated on-premise token |
+| `GITLAB_ONPREM_BASE_URL` | Optional project URL allowlist |
+| `HEADLESS` | Recommended for server environments |
+| `RECURSION_LIMIT` | Optional agent loop limit |
 
-## Run it locally for designed task (RPA or QA)
+Only push events are processed. Testing objectives are queued and executed sequentially to avoid multiple browser sessions interfering with each other.
 
-Development:
+## Project Structure
 
-```bash
-npm run dev
+```text
+Qualix/
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   └── pages/
+│   └── package.json
+│
+├── src/
+│   ├── nodes/
+│   │   ├── observeNode.ts
+│   │   ├── decideNode.ts
+│   │   └── executeNode.ts
+│   ├── tools/
+│   ├── tests/
+│   ├── index.ts
+│   ├── server.ts
+│   ├── worker.ts
+│   └── modelController.ts
+│
+├── OPERATING_ENVIRONMENTS/
+├── .env.local
+├── package.json
+└── README.md
 ```
 
-Build:
+## Project Status
 
-```bash
-npm run build
-```
+Qualix is an evolving project focused on making autonomous browser testing more accessible and practical.
 
-Start the compiled output:
+Its architecture emphasizes:
 
-```bash
-npm start
-```
+- Explicit browser actions.
+- Structured DOM-based observations.
+- LLM-guided decision-making.
+- Observable execution through logs.
+- Flexible model provider integration.
+- Self-hosted execution and privacy-conscious workflows.
 
+## Contributing
 
-## Notes:
-- Only push events are processed.
-- The webhook runner executes objectives sequentially (queue) to avoid multiple Playwright sessions colliding.
-- If no `autoQA:` instruction is found in pushed commits, the event is accepted but no run is queued.
+Contributions, suggestions, and improvements are welcome.
 
-## Project status
-
-This codebase is aimed at people who want a transparent, inspectable agent rather than a platform abstraction. The implementation favors explicit browser actions, observable state, and a small number of well-defined tools.
-
-## Say thanks
-
-If you find this project useful, please consider starring it on GitHub or sharing it with your colleagues. Your support helps me continue to improve and maintain AutoQA.
+If you find Qualix useful, consider starring the repository or sharing it with other developers.
 
 ## License
 
-Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
