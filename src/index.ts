@@ -30,7 +30,7 @@ const OBJECTIVE =
 const RECURSION_LIMIT = Number(process.env.RECURSION_LIMIT) || 100;
 
 const HEADLESS =
-    (process.env.HEADLESS || "false").toLowerCase() === "true";
+    (process.env.HEADLESS || "true").toLowerCase() === "true";
 
 const LLM_PROVIDER =
     (process.env.LLM || "ollama").toLowerCase() as LLM_PROVIDERS;
