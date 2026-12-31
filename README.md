@@ -10,6 +10,12 @@ Modern software development moves quickly, but testing is often still manual, re
 
 Qualix aims to make browser-based testing more efficient by combining Playwright automation with LLM-driven decision-making. It allows developers to define testing objectives in natural language and lets an autonomous agent interact with the application to complete them.
 
+## 🚀 Live Demo
+
+**Try Qualix:** https://qualix-v1ep.onrender.com
+
+Qualix is an autonomous AI-powered browser testing platform that uses Playwright, LangGraph and Gemini to execute browser tasks, inspect web applications and generate test reports.
+
 ### Key Features
 
 - **Open Source:** Self-hostable and released under the Apache License 2.0.
