@@ -4,11 +4,28 @@ import type { Status } from "./data";
 const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 export async function startTest(url: string, objective: string): Promise<string> {
+  const token =
+    sessionStorage.getItem("qualix-token") ||
+    window.prompt("Enter Qualix demo access code") ||
+    "";
+
+  if (!token) throw new Error("Access code is required.");
+
   const res = await fetch(`${API_URL}/api/tests`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "X-Access-Token": token,
+    },
     body: JSON.stringify({ url, objective }),
   }).catch(() => null);
+
+  if (res?.ok) sessionStorage.setItem("qualix-token", token);
+
+  if (res?.status === 401) {
+    sessionStorage.removeItem("qualix-token");
+    throw new Error("Incorrect access code. Please try again.");
+  }
 
   const body = await res?.json().catch(() => null);
 
